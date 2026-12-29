@@ -55,16 +55,17 @@ Resultados de las elecciones generales 2023.
 ```
 ## Elecciones Generales — Presidente 2023
 
-**Participación:** 76,3% (26.756.000 votos válidos)
+**Participación:** 75,8% (26.863.246 votantes)
 
 | Candidato / Frente              | Votos      | %     |
 |---------------------------------|------------|-------|
-| Javier Milei (LLA)              | 14.476.762 | 55,7% |
-| Sergio Massa (UxP)              | 11.512.960 | 44,3% |
+| Javier Milei (LLA)              | 14.476.462 | 55,7% |
+| Sergio Massa (UxP)              | 11.516.142 | 44,3% |
 
 Segunda vuelta — 19 de noviembre de 2023
 
-Fuente: Ministerio del Interior — https://resultados.gob.ar
+Fuente: Dirección Nacional Electoral, escrutinio provisorio (datos.gob.ar)
+URL: https://www.argentina.gob.ar/sites/default/files/2023_segundavuelta.zip
 Fecha del dato: noviembre 2023
 ```
 
@@ -124,7 +125,7 @@ Fuente: datos.jus.gob.ar | Fecha: mayo 2025
 
 - [API Series de Tiempo Argentina — INDEC/Datos.gob.ar](https://apis.datos.gob.ar/series/api/)
 - [Portal Nacional de Datos Abiertos](https://datos.gob.ar)
-- [Resultados Electorales — Ministerio del Interior](https://resultados.gob.ar)
+- [Resultados electorales — Dirección Nacional Electoral](https://www.argentina.gob.ar/dine/resultados-electorales)
 - [BA Data — Ciudad de Buenos Aires](https://data.buenosaires.gob.ar)
 - [Datos Justicia Argentina](https://datos.jus.gob.ar)
 - [SAIJ — Jurisprudencia y Normativa](https://www.saij.gob.ar)
