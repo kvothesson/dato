@@ -61,32 +61,59 @@ Fecha de consulta: [hoy]
 
 ### `/dato elecciones [año] [distrito]`
 
-Hace WebFetch a:
-`https://datos.gob.ar/dataset?tags=elecciones`
+1. WebFetch a `https://datos.gob.ar/api/3/action/package_search?q=resultados+provisionales+elecciones+[año]`. Cada dataset lista los ZIP oficiales de la Dirección Nacional Electoral (PASO, generales y segunda vuelta van por separado). Elegí el del año y la vuelta pedidos.
+   Si la API no responde o el año no está, buscá el ZIP en `https://www.argentina.gob.ar/dine/resultados-electorales` (tiene una página por elección desde 1983).
+2. Si podés ejecutar comandos, bajá el ZIP (`curl -L -o elecciones.zip [url]`, entre 13 y 30 MB los recientes) y sumá los votos con el código de abajo. No lo descomprimas ni lo abras con Read: el CSV de adentro tiene un registro por mesa y pesa hasta 1 GB. Tarda menos de un minuto.
+   Uso: `python sumar.py elecciones.zip "PRESIDENTE" ["distrito"]`. Para legislativas, `"DIPUTADO NACIONAL"` o `"SENADOR NACIONAL"`. El distrito va con el nombre exacto; si no coincide, el código lista los que hay.
+3. Si no podés ejecutar comandos, WebSearch `"resultados elecciones [año] [distrito] argentina escrutinio provisorio"` y pasale además al usuario el link del ZIP oficial.
 
-Si el dataset tiene descarga directa, indica la URL. Si no, hace WebSearch:
-`"resultados elecciones [año] [distrito] argentina datos.gob.ar OR resultados.gob.ar"`
+```python
+import collections, csv, io, sys, zipfile
 
-Para resultados recientes (2023 en adelante): WebFetch a `https://resultados.gob.ar`
+ruta, cargo, distrito = sys.argv[1], sys.argv[2].upper(), (sys.argv[3].upper() if len(sys.argv) > 3 else "")
+z = zipfile.ZipFile(ruta)
+nombre = max((n for n in z.infolist() if n.filename.lower().endswith(".csv")), key=lambda n: n.file_size)
+votos, tipos, mesas, distritos = collections.Counter(), collections.Counter(), {}, set()
+with z.open(nombre) as f:
+    filas = csv.reader(io.TextIOWrapper(f, "utf-8-sig"))
+    i = {c: n for n, c in enumerate(next(filas))}
+    D, C, A, T, V, E, *K = (i[c] for c in ("distrito_nombre", "cargo_nombre", "agrupacion_nombre",
+                                  "votos_tipo", "votos_cantidad", "mesa_electores", "distrito_id", "seccion_id", "circuito_id", "mesa_id", "mesa_tipo"))
+    for r in filas:
+        distritos.add(r[D].upper())
+        if cargo not in r[C].upper() or distrito not in ("", r[D].upper()):
+            continue
+        v = int(r[V] or 0)
+        tipos[r[T]] += v
+        if r[T] == "POSITIVO":
+            votos[r[A]] += v
+        mesas[tuple(r[k] for k in K)] = int(r[E] or 0)
+positivos, total = sum(votos.values()), sum(tipos.values())
+if not total:
+    sys.exit(f"Sin filas para ese cargo y distrito. Distritos: {sorted(distritos)}")
+print(f"mesas {len(mesas)} | votantes {total} | participación {total / sum(mesas.values()):.1%} | {dict(tipos)}")
+for a, v in votos.most_common(5):
+    print(f"{a}: {v} ({v / positivos:.2%} de los positivos)")
+```
 
-Presentar:
-- Total de votos válidos / participación
-- Resultado por partido/candidato (top 5)
-- Comparación con elección anterior si el usuario la pide
+Al presentar:
+- Son datos del escrutinio provisorio, no del definitivo. Aclaralo siempre.
+- Una misma fuerza puede figurar con nombres distintos según el distrito (en 2025, `ALIANZA LA LIBERTAD AVANZA` y `LA LIBERTAD AVANZA`). El código no las junta: para un total nacional legislativo, sumalas y decí cuáles sumaste.
+- Incluí participación, resultado por partido o candidato (top 5) y comparación con la elección anterior si el usuario la pide.
 
 Formato:
 ```
 ## Elecciones [año] — [Distrito/Nacional]
 
-**Participación:** X% (X.XXX.XXX votos válidos)
+**Participación:** X% (X.XXX.XXX votantes)
 
 | Partido / Candidato | Votos     | %     |
 |---------------------|-----------|-------|
 | [nombre]            | X.XXX.XXX | XX.X% |
 | [nombre]            | X.XXX.XXX | XX.X% |
 
-Fuente: [origen del dato — Ministerio del Interior / resultados.gob.ar]
-URL: [url]
+Fuente: Dirección Nacional Electoral, escrutinio provisorio (datos.gob.ar)
+URL: [link del ZIP usado]
 Fecha del dato: [fecha oficial]
 ```
 
